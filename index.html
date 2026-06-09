@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Фонетический тренажёр</title>
+<style>
+    :root{
+        --bg1:#6d83f2;
+        --bg2:#8b5cf6;
+        --bg3:#22c55e;
+        --card:rgba(255,255,255,.90);
+        --card2:rgba(255,255,255,.72);
+        --text:#182033;
+        --muted:#5b6478;
+        --line:rgba(99,102,241,.18);
+        --shadow:0 20px 60px rgba(17,24,39,.22);
+        --shadow2:0 10px 25px rgba(17,24,39,.14);
+        --accent:#5b6cff;
+        --accent2:#7c3aed;
+        --good:#16a34a;
+        --bad:#dc2626;
+        --warn:#d97706;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ margin:0; min-height:100%; }
+    body{
+        font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+        color:var(--text);
+        background:
+            radial-gradient(circle at 12% 18%, rgba(255,255,255,.22), transparent 24%),
+            radial-gradient(circle at 85% 16%, rgba(255,255,255,.18), transparent 22%),
+            radial-gradient(circle at 20% 82%, rgba(255,255,255,.16), transparent 18%),
+            linear-gradient(135deg, var(--bg1), var(--bg2) 48%, #4f46e5 100%);
+        padding:24px;
+        overflow-x:hidden;
+    }
+
+    body::before,
+    body::after{
+        content:"";
+        position:fixed;
+        inset:auto;
+        width:280px;
+        height:280px;
+        border-radius:50%;
+        filter:blur(10px);
+        opacity:.18;
+        pointer-events:none;
+        z-index:0;
+        background:rgba(255,255,255,.9);
+        animation: float 10s ease-in-out infinite;
+    }
+    body::before{ top:-80px; left:-70px; }
+    body::after{ right:-90px; bottom:-90px; animation-duration:13s; }
+
+    @keyframes float{
+        0%,100%{ transform:translateY(0px) translateX(0px) scale(1); }
+        50%{ transform:translateY(18px) translateX(12px) scale(1.04); }
+    }
+
+    .app{
+        position:relative;
+        z-index:1;
+        max-width:1240px;
+        margin:0 auto;
+        background:var(--card);
+        backdrop-filter: blur(14px);
+        border:1px solid rgba(255,255,255,.35);
+        border-radius:28px;
+        box-shadow:var(--shadow);
+        overflow:hidden;
+    }
+
+    .header{
+        padding:26px 26px 18px;
+        border-bottom:1px solid rgba(99,102,241,.12);
+        background:
+            linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.76));
+    }
+
+    .title{
+        display:flex;
+        align-items:flex-start;
+        justify-content:space-between;
+        gap:16px;
+        flex-wrap:wrap;
+    }
+
+    h1{
+        margin:0;
+        font-size:clamp(28px, 4vw, 42px);
+        line-height:1.05;
+        letter-spacing:-0.03em;
+    }
+
+    .subtitle{
+        margin-top:8px;
+        color:var(--muted);
+        font-size:15px;
+        max-width:760px;
+        line-height:1.45;
+    }
+
+    .badge{
+        display:inline-flex;
+        align-items:center;
+        gap:8px;
+        padding:10px 14px;
+        border-radius:999px;
+        background:linear-gradient(135deg, rgba(91,108,255,.11), rgba(124,58,237,.12));
+        color:#2f3a66;
+        font-weight:600;
+        white-space:nowrap;
+    }
+
+    .controls{
+        display:grid;
+        grid-template-columns:1.3fr auto auto auto;
+        gap:12px;
+        padding:18px 26px 22px;
+        background:linear-gradient(180deg, rgba(255,255,255,.75), rgba(255,255,255,.95));
+        border-bottom:1px solid rgba(99,102,241,.12);
+    }
+
+    .controls input{
+        width:100%;
+        border:none;
+        outline:none;
+        padding:15px 16px;
+        border-radius:16px;
+        background:#fff;
+        box-shadow: inset 0 0 0 1px rgba(91,108,255,.14);
+        font-size:18px;
+        color:var(--text);
+    }
+
+    .btn{
+        border:none;
+        outline:none;
+        cursor:pointer;
+        border-radius:16px;
+        padding:14px 18px;
+        font-weight:700;
+        font-size:16px;
+        transition:transform .15s ease, box-shadow .15s ease, opacity .15s ease, background .15s ease;
+        box-shadow:var(--shadow2);
+        user-select:none;
+    }
+
+    .btn:hover{ transform:translateY(-1px); }
+    .btn:active{ transform:translateY(1px) scale(.99); }
+
+    .btn.primary{
+        color:#fff;
+        background:linear-gradient(135deg, var(--accent), var(--accent2));
+    }
+    .btn.ghost{
+        background:#fff;
+        color:#27304a;
+        box-shadow:inset 0 0 0 1px rgba(91,108,255,.16);
+    }
+    .btn.good{
+        color:#fff;
+        background:linear-gradient(135deg, #22c55e, #16a34a);
+    }
+    .btn.warn{
+        color:#fff;
+        background:linear-gradient(135deg, #fb923c, #f97316);
+    }
+
+    .content{
+        padding:22px 26px 26px;
+    }
+
+    .legend{
+        display:flex;
+        flex-wrap:wrap;
+        gap:10px;
+        margin-bottom:18px;
+    }
+
+    .legend .item{
+        padding:9px 12px;
+        border-radius:999px;
+        background:rgba(255,255,255,.82);
+        box-shadow:inset 0 0 0 1px rgba(99,102,241,.12);
+        color:#2d3550;
+        font-size:14px;
+        font-weight:600;
+    }
+
+    .rows{
+        display:grid;
+        gap:14px;
+    }
+
+    .row{
+        display:grid;
+        grid-template-columns: 110px minmax(0, 1fr);
+        gap:14px;
+        align-items:stretch;
+        background:rgba(255,255,255,.80);
+        border:1px solid rgba(99,102,241,.14);
+        border-radius:22px;
+        padding:14px;
+        box-shadow:0 10px 30px rgba(15,23,42,.08);
+    }
+
+    .row.good-row{
+        border-color: rgba(34,197,94,.35);
+        box-shadow:0 10px 30px rgba(34,197,94,.08);
+    }
+    .row.bad-row{
+        border-color: rgba(220,38,38,.35);
+        box-shadow:0 10px 30px rgba(220,38,38,.08);
+    }
+
+    .letterbox{
+        background:linear-gradient(180deg, #fff, #f5f7ff);
+        border-radius:18px;
+        border:1px solid rgba(91,108,255,.16);
+        padding:12px 10px;
+        display:flex;
+        flex-direction:column;
+        justify-content:center;
+        align-items:center;
+        min-height:98px;
+    }
+
+    .letter{
+        font-size:40px;
+        font-weight:800;
+        line-height:1;
+        letter-spacing:-0.05em;
+        margin-bottom:6px;
+    }
+
+    .kind{
+        font-size:13px;
+        color:var(--muted);
+        font-weight:700;
+        text-transform:uppercase;
+        letter-spacing:.08em;
+    }
+
+    .sound-note{
+        margin-top:6px;
+        font-size:12px;
+        color:#667085;
+        text-align:center;
+        line-height:1.3;
+    }
+
+    .chips{
+        display:flex;
+        flex-wrap:wrap;
+        gap:10px;
+        align-content:flex-start;
+        padding:4px 0;
+    }
+
+    .chip{
+        border:none;
+        cursor:pointer;
+        border-radius:999px;
+        padding:11px 14px;
+        font-size:14px;
+        font-weight:700;
+        background:#eef2ff;
+        color:#334155;
+        transition:transform .15s ease, background .15s ease, color .15s ease, box-shadow .15s ease;
+        box-shadow:inset 0 0 0 1px rgba(91,108,255,.12);
+    }
+
+    .chip:hover{ transform:translateY(-1px); }
+    .chip.active{
+        color:#fff;
+        background:linear-gradient(135deg, var(--accent), var(--accent2));
+        box-shadow:0 8px 18px rgba(91,108,255,.26);
+    }
+
+    .chip.base{
+        cursor:default;
+        background:#ecfeff;
+        color:#0f766e;
+        box-shadow:inset 0 0 0 1px rgba(15,118,110,.14);
+    }
+
+    .chip.disabled{
+        opacity:.55;
+        cursor:not-allowed;
+    }
+
+    .footer{
+        padding:0 26px 26px;
+    }
+
+    .actions{
+        display:grid;
+        grid-template-columns: 1fr auto auto;
+        gap:12px;
+        margin-top:18px;
+    }
+
+    .result{
+        margin-top:18px;
+        background:rgba(255,255,255,.86);
+        border-radius:22px;
+        padding:18px 18px;
+        border:1px solid rgba(99,102,241,.14);
+        box-shadow:0 10px 30px rgba(15,23,42,.08);
+        line-height:1.55;
+        min-height:72px;
+    }
+
+    .result h2{
+        margin:0 0 8px;
+        font-size:20px;
+    }
+
+    .result .muted{
+        color:var(--muted);
+        font-size:14px;
+    }
+
+    .ok{
+        color:var(--good);
+        font-weight:800;
+    }
+    .err{
+        color:var(--bad);
+        font-weight:800;
+    }
+    .warn-text{
+        color:var(--warn);
+        font-weight:800;
+    }
+
+    .small{
+        font-size:13px;
+        color:var(--muted);
+        margin-top:8px;
+    }
+
+    .hidden{
+        display:none !important;
+    }
+
+    @media (max-width: 900px){
+        .controls{
+            grid-template-columns:1fr 1fr;
+        }
+        .controls input{
+            grid-column:1 / -1;
+        }
+        .row{
+            grid-template-columns:1fr;
+        }
+        .letterbox{
+            min-height:auto;
+            flex-direction:row;
+            justify-content:flex-start;
+            gap:12px;
+            padding:12px 14px;
+        }
+        .letter{ margin:0; }
+        .sound-note{ margin:0 0 0 auto; text-align:right; }
+        .actions{
+            grid-template-columns:1fr;
+        }
+    }
+
+    @media (max-width: 540px){
+        body{ padding:12px; }
+        .app{ border-radius:22px; }
+        .header,.controls,.content,.footer{ padding-left:14px; padding-right:14px; }
+        .controls{ padding-top:14px; padding-bottom:14px; }
+        .btn{ width:100%; }
+        .badge{ width:100%; justify-content:center; }
+    }
+</style>
+</head>
+<body>
+<div class="app">
+    <div class="header">
+        <div class="title">
+            <div>
+                <h1>Фонетический тренажёр</h1>
+                <div class="subtitle">
+                    Введи любое слово, и сайт построит карточки по буквам. Можно отмечать признаки, а кнопка «Проверить» покажет, где есть противоречия или что ещё не заполнено.
+                </div>
+            </div>
+            <div class="badge">✦ Работает в одном HTML-файле</div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <input id="wordInput" type="text" placeholder="Например: Маруся, школа, берёза, осень" />
+        <button class="btn primary" id="createBtn">Создать слово</button>
+        <button class="btn ghost" id="randomBtn">Случайное слово</button>
+        <button class="btn warn" id="clearBtn">Очистить</button>
+    </div>
+
+    <div class="content">
+        <div class="legend">
+            <div class="item">Синие чипы — выбираемые признаки</div>
+            <div class="item">Зелёная рамка — всё заполнено</div>
+            <div class="item">Красная рамка — есть ошибка или пропуск</div>
+        </div>
+
+        <div id="rows" class="rows"></div>
+    </div>
+
+    <div class="footer">
+        <div class="actions">
+            <div class="small">
+                Подсказка: для каждой гласной выбирай один признак ударности, для согласных — один признак звонкости, один признак парности и один признак твёрдости/мягкости.
+            </div>
+            <button class="btn good" id="checkBtn">Проверить</button>
+            <button class="btn ghost" id="resetSelectionsBtn">Сбросить выбор</button>
+        </div>
+
+        <div id="result" class="result">
+            <h2>Готово к работе</h2>
+            <div class="muted">Введи слово и нажми «Создать слово».</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const VOWELS = new Set(['А','Е','Ё','И','О','У','Ы','Э','Ю','Я']);
+    const SPECIAL = new Set(['Ь','Ъ']);
+    const RANDOM_WORDS = [
+        'Маруся',
+        'Школа',
+        'Берёза',
+        'Осень',
+        'Лиса',
+        'Ручей',
+        'Ветер',
+        'Сосна',
+        'Снег',
+        'Книга',
+        'Тетрадь',
+        'Учитель'
+    ];
+
+    const GROUPS = {
+        vowel: [
+            { label: 'ударный', group: 'stress' },
+            { label: 'безударный', group: 'stress' }
+        ],
+        consonant: [
+            { label: 'звонкий', group: 'voice' },
+            { label: 'глухой', group: 'voice' },
+            { label: 'парный', group: 'pair' },
+            { label: 'непарный', group: 'pair' },
+            { label: 'мягкий', group: 'hardness' },
+            { label: 'твёрдый', group: 'hardness' }
+        ]
+    };
+
+    const rowsEl = document.getElementById('rows');
+    const resultEl = document.getElementById('result');
+    const wordInput = document.getElementById('wordInput');
+
+    function normalizeWord(raw) {
+        return (raw || '')
+            .trim()
+            .toUpperCase()
+            .replace(/Ё/g, 'Ё')
+            .replace(/[^А-ЯЁЬЪ\- ]/g, '');
+    }
+
+    function isLetter(ch) {
+        return /^[А-ЯЁЬЪ]$/.test(ch);
+    }
+
+    function getKind(ch) {
+        if (SPECIAL.has(ch)) return 'sign';
+        if (VOWELS.has(ch)) return 'vowel';
+        return 'consonant';
+    }
+
+    function kindTitle(kind) {
+        if (kind === 'vowel') return 'гласная';
+        if (kind === 'consonant') return 'согласная';
+        return 'знак';
+    }
+
+    function noteForSymbol(ch, kind) {
+        if (kind === 'sign') return 'не обозначает звук';
+        if (kind === 'vowel') return 'выбирай один признак ударности';
+        return 'выбирай 3 признака';
+    }
+
+    function chip(label, group, extraClass = '') {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `chip ${extraClass}`.trim();
+        btn.textContent = label;
+        if (group) btn.dataset.group = group;
+        btn.addEventListener('click', () => toggleChip(btn));
+        return btn;
+    }
+
+    function toggleChip(btn) {
+        if (btn.classList.contains('disabled')) return;
+
+        const row = btn.closest('.row');
+        const group = btn.dataset.group;
+        if (!row || !group) return;
+
+        const groupButtons = row.querySelectorAll(`.chip[data-group="${group}"]`);
+        const willActivate = !btn.classList.contains('active');
+
+        groupButtons.forEach(b => b.classList.remove('active'));
+        if (willActivate) btn.classList.add('active');
+    }
+
+    function createRow(symbol, index) {
+        const kind = getKind(symbol);
+
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.dataset.symbol = symbol;
+        row.dataset.kind = kind;
+        row.dataset.index = String(index);
+
+        const left = document.createElement('div');
+        left.className = 'letterbox';
+
+        const letter = document.createElement('div');
+        letter.className = 'letter';
+        letter.textContent = symbol;
+
+        const kindEl = document.createElement('div');
+        kindEl.className = 'kind';
+        kindEl.textContent = kindTitle(kind);
+
+        const note = document.createElement('div');
+        note.className = 'sound-note';
+        note.textContent = noteForSymbol(symbol, kind);
+
+        left.appendChild(letter);
+        left.appendChild(kindEl);
+        left.appendChild(note);
+
+        const chipsWrap = document.createElement('div');
+        chipsWrap.className = 'chips';
+
+        const base = chip(kind === 'vowel' ? 'гласный' : kind === 'consonant' ? 'согласный' : 'знак', null, 'base');
+        base.tabIndex = -1;
+        chipsWrap.appendChild(base);
+
+        if (kind === 'vowel') {
+            GROUPS.vowel.forEach(item => chipsWrap.appendChild(chip(item.label, item.group)));
+        } else if (kind === 'consonant') {
+            GROUPS.consonant.forEach(item => chipsWrap.appendChild(chip(item.label, item.group)));
+        } else {
+            const info = document.createElement('div');
+            info.className = 'chip disabled';
+            info.textContent = 'звука нет';
+            info.style.pointerEvents = 'none';
+            chipsWrap.appendChild(info);
+        }
+
+        row.appendChild(left);
+        row.appendChild(chipsWrap);
+        return row;
+    }
+
+    function createWord(raw = null) {
+        const normalized = normalizeWord(raw ?? wordInput.value);
+        const letters = [...normalized].filter(isLetter);
+
+        rowsEl.innerHTML = '';
+        resultEl.innerHTML = `
+            <h2>Слово создано</h2>
+            <div class="muted">Отмечай признаки у каждой буквы и нажми «Проверить».</div>
+        `;
+
+        if (!letters.length) {
+            resultEl.innerHTML = `
+                <h2><span class="warn-text">Нужно слово</span></h2>
+                <div class="muted">Введите русское слово, например: Маруся, школа, берёза.</div>
+            `;
+            return;
+        }
+
+        letters.forEach((ch, index) => {
+            rowsEl.appendChild(createRow(ch, index));
+        });
+    }
+
+    function clearSelections() {
+        document.querySelectorAll('.chip.active').forEach(chip => chip.classList.remove('active'));
+        resultEl.innerHTML = `
+            <h2>Выбор сброшен</h2>
+            <div class="muted">Можно отмечать признаки заново.</div>
+        `;
+    }
+
+    function resetAll() {
+        rowsEl.innerHTML = '';
+        wordInput.value = '';
+        resultEl.innerHTML = `
+            <h2>Готово к работе</h2>
+            <div class="muted">Введи слово и нажми «Создать слово».</div>
+        `;
+        wordInput.focus();
+    }
+
+    function checkRow(row) {
+        const kind = row.dataset.kind;
+        const symbol = row.dataset.symbol;
+        const errors = [];
+
+        if (kind === 'sign') {
+            return errors;
+        }
+
+        const requiredGroups = kind === 'vowel'
+            ? ['stress']
+            : ['voice', 'pair', 'hardness'];
+
+        requiredGroups.forEach(group => {
+            const selected = row.querySelector(`.chip[data-group="${group}"].active`);
+            if (!selected) {
+                if (group === 'stress') errors.push('не выбран ударный/безударный');
+                if (group === 'voice') errors.push('не выбран звонкий/глухой');
+                if (group === 'pair') errors.push('не выбран парный/непарный');
+                if (group === 'hardness') errors.push('не выбран мягкий/твёрдый');
+            }
+        });
+
+        // Дополнительные проверки на случай ручной правки DOM или будущих изменений.
+        if (kind === 'vowel') {
+            const bad = row.querySelector('.chip.active[data-group="voice"], .chip.active[data-group="pair"], .chip.active[data-group="hardness"]');
+            if (bad) errors.push('для гласной выбраны признаки согласного');
+        }
+        if (kind === 'consonant') {
+            const bad = row.querySelector('.chip.active[data-group="stress"]');
+            if (bad) errors.push('для согласной выбраны признаки гласного');
+        }
+
+        return errors.map(t => `${symbol}: ${t}`);
+    }
+
+    function check() {
+        const rows = [...document.querySelectorAll('.row')];
+        if (!rows.length) {
+            resultEl.innerHTML = `
+                <h2><span class="warn-text">Сначала создай слово</span></h2>
+                <div class="muted">Нажми «Создать слово» после ввода текста.</div>
+            `;
+            return;
+        }
+
+        const issues = [];
+        let filled = 0;
+        let totalNeed = 0;
+
+        rows.forEach(row => {
+            const kind = row.dataset.kind;
+            const symbol = row.dataset.symbol;
+
+            row.classList.remove('good-row', 'bad-row');
+
+            if (kind === 'sign') {
+                row.classList.add('good-row');
+                return;
+            }
+
+            totalNeed++;
+
+            const rowIssues = checkRow(row);
+            if (rowIssues.length) {
+                row.classList.add('bad-row');
+                issues.push(...rowIssues);
+            } else {
+                row.classList.add('good-row');
+                filled++;
+            }
+        });
+
+        if (issues.length) {
+            resultEl.innerHTML = `
+                <h2><span class="err">Есть ошибки или пропуски</span></h2>
+                <div><strong>Заполнено без проблем:</strong> ${filled} из ${totalNeed}</div>
+                <div style="margin-top:10px">${issues.map(x => `• ${x}`).join('<br>')}</div>
+                <div class="small">Здесь проверяется логика выбора признаков и полнота заполнения.</div>
+            `;
+        } else {
+            resultEl.innerHTML = `
+                <h2><span class="ok">Всё заполнено правильно</span></h2>
+                <div><strong>Заполнено:</strong> ${filled} из ${totalNeed}</div>
+                <div class="muted">Противоречий нет. Можно брать следующее слово.</div>
+            `;
+        }
+    }
+
+    function randomWord() {
+        const w = RANDOM_WORDS[Math.floor(Math.random() * RANDOM_WORDS.length)];
+        wordInput.value = w;
+        createWord(w);
+    }
+
+    document.getElementById('createBtn').addEventListener('click', () => createWord());
+    document.getElementById('randomBtn').addEventListener('click', randomWord);
+    document.getElementById('clearBtn').addEventListener('click', resetAll);
+    document.getElementById('checkBtn').addEventListener('click', check);
+    document.getElementById('resetSelectionsBtn').addEventListener('click', clearSelections);
+
+    wordInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') createWord();
+    });
+
+    // Стартовый пример
+    wordInput.value = 'Маруся';
+    createWord('Маруся');
+</script>
+</body>
+</html>
